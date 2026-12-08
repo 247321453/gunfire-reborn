@@ -1,0 +1,98 @@
+<Window x:Class="GunfireReborn.Editor.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="枪火重生 · 存档编辑器" Width="1060" Height="740" MinWidth="825" MinHeight="620"
+ WindowStartupLocation="CenterScreen" FontFamily="Microsoft YaHei UI" FontSize="13" Foreground="{StaticResource Ink}"
+ Background="{StaticResource Canvas}" UseLayoutRounding="True" Closing="ConfirmClose">
+ <Grid Margin="20,16">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <DockPanel LastChildFill="True" Margin="0,0,0,12">
+   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+    <Button Content="打开存档…" Click="OpenClicked"/>
+    <Button x:Name="ExportButton" Content="另存为…" Style="{StaticResource Primary}" IsEnabled="False" Margin="0" Click="ExportClicked"/>
+   </StackPanel>
+   <StackPanel>
+    <TextBlock Text="枪火重生 · 存档编辑器" FontSize="24" FontWeight="SemiBold"/>
+    <TextBlock Text="PC 离线存档  /  WPF 1.2" Style="{StaticResource MutedText}" Margin="0,3,0,0"/>
+   </StackPanel>
+  </DockPanel>
+  <Border Grid.Row="1" Style="{StaticResource Panel}" Margin="0,0,0,12">
+   <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <StackPanel>
+     <TextBlock x:Name="Player" Text="未打开存档" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+     <TextBlock x:Name="FileLabel" Text="从本机选择 EF2S 格式的 .dat 文件。" Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis" Margin="0,4,14,0"/>
+    </StackPanel>
+    <StackPanel x:Name="SoulPanel" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" IsEnabled="False">
+     <Label Content="灵玉数量" Target="{Binding ElementName=SoulInput}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+     <TextBox x:Name="SoulInput" Width="126" TextChanged="FormChanged"/>
+     <Button Content="应用" Margin="7,0,0,0" Click="SoulClicked"/>
+    </StackPanel>
+   </Grid>
+  </Border>
+  <Grid x:Name="Workspace" Grid.Row="2" IsEnabled="False">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="300"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <Border Style="{StaticResource Panel}">
+    <DockPanel>
+     <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+      <TextBlock Text="神兵宝库" Style="{StaticResource Section}"/>
+      <TextBlock x:Name="CountLabel" Text="— / —" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource MutedText}"/>
+     </Grid>
+     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+      <Label Content="筛选" Target="{Binding ElementName=SlotSearch}" VerticalAlignment="Center" Padding="0,0,7,0"/>
+      <TextBox x:Name="SlotSearch" ToolTip="输入槽号、武器名称或 ID" TextChanged="SearchChanged"/>
+     </DockPanel>
+     <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+      <Button Content="添加武器…" Click="AddWeaponClicked"/>
+      <Button x:Name="DuplicateButton" Content="复制" Click="DuplicateClicked"/>
+      <Button x:Name="DeleteButton" Content="移除…" Margin="0" Click="DeleteClicked"/>
+     </WrapPanel>
+     <ListBox x:Name="SlotList" SelectionChanged="SlotChanged" MouseDoubleClick="SlotDoubleClicked"
+              AutomationProperties.Name="宝库槽位" DisplayMemberPath="Label" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+    </DockPanel>
+   </Border>
+   <Border Grid.Column="2" Style="{StaticResource Panel}">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <DockPanel LastChildFill="True">
+      <Button DockPanel.Dock="Right" x:Name="ChooseWeapon" Content="更换武器…" Margin="8,0,0,0" Click="ReplaceClicked" VerticalAlignment="Center"/>
+      <StackPanel>
+       <TextBlock x:Name="SlotHeading" Text="武器配置" Style="{StaticResource Section}"/>
+       <TextBlock x:Name="WeaponHeading" Text="打开存档后选择一个槽位。" Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
+      </StackPanel>
+     </DockPanel>
+     <Grid x:Name="WeaponForm" Grid.Row="1" Margin="0,12,0,0" IsEnabled="False">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <DockPanel Margin="0,0,0,7">
+       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+        <Button Content="添加词条…" Click="AddInscriptionClicked"/>
+        <Button x:Name="RemoveInscriptionButton" Content="移除" Margin="0" Click="RemoveInscriptionClicked"/>
+       </StackPanel>
+       <TextBlock x:Name="InscriptionHeading" Text="词条" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      </DockPanel>
+      <ListBox Grid.Row="1" x:Name="InscriptionList" AutomationProperties.Name="当前武器词条" SelectionChanged="InscriptionChanged" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+       <ListBox.ItemTemplate><DataTemplate>
+        <StackPanel Orientation="Horizontal" Margin="2,3"><TextBlock Text="{Binding Category}" Width="52" FontWeight="SemiBold"/><TextBlock Text="{Binding Label}"/></StackPanel>
+       </DataTemplate></ListBox.ItemTemplate>
+      </ListBox>
+      <Border Grid.Row="2" Background="#F1F6F8" Padding="9,6" Margin="0,7,0,9" MinHeight="42">
+       <ScrollViewer MaxHeight="61" VerticalScrollBarVisibility="Auto"><TextBlock x:Name="InscriptionDetail" Style="{StaticResource MutedText}" TextWrapping="Wrap"/></ScrollViewer>
+      </Border>
+      <Grid Grid.Row="3">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+       <Label Content="前缀" Target="{Binding ElementName=PrefixList}" VerticalAlignment="Center" Padding="0,0,7,0"/>
+       <ComboBox x:Name="PrefixList" Grid.Column="1" DisplayMemberPath="Label" SelectionChanged="PrefixChanged"/>
+       <TextBox x:Name="PrefixInput" Grid.Column="2" Width="112" Margin="7,0,0,0" AutomationProperties.Name="前缀数值" TextChanged="FormChanged"/>
+       <TextBlock x:Name="PrefixHint" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource MutedText}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+      </Grid>
+      <Button Grid.Row="4" x:Name="ApplyButton" Content="应用武器修改" Style="{StaticResource Primary}" HorizontalAlignment="Right" Margin="0,9,0,0" Click="ApplyWeaponClicked"/>
+     </Grid>
+    </Grid>
+   </Border>
+  </Grid>
+  <DockPanel Grid.Row="3" Margin="0,9,0,0" LastChildFill="True">
+   <TextBlock DockPanel.Dock="Right" x:Name="DirtyLabel" Text="就绪" FontWeight="SemiBold" Margin="10,0,0,0"/>
+   <TextBlock x:Name="Status" Text="修改只保留在内存中，直到选择另存为。" Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis"/>
+  </DockPanel>
+ </Grid>
+</Window>

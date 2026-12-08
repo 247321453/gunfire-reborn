@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net48</TargetFramework><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Numerics" />
+    <ProjectReference Include="..\GunfireReborn.Core\GunfireReborn.Core.csproj" />
+  </ItemGroup>
+</Project>

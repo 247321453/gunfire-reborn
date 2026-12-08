@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net48</TargetFramework></PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Numerics" />
+    <Reference Include="System.Web.Extensions" />
+    <EmbeddedResource Include="..\..\catalog.json" LogicalName="catalog.json" />
+    <EmbeddedResource Include="..\..\resources\archive_constants.json" LogicalName="archive_constants.json" />
+  </ItemGroup>
+</Project>
