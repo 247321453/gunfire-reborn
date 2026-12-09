@@ -79,6 +79,9 @@ namespace GunfireReborn.Core
         public CatalogEntry Inscription(int id) => inscriptions.TryGetValue(id, out var entry) ? entry : null;
         public CatalogEntry Prefix(int id) => prefixes.TryGetValue(id, out var entry) ? entry : null;
         public string WeaponName(int id) => Weapon(id)?.name ?? $"未知武器 #{id}";
+
+        public string WeaponDesc(int id) => Weapon(id)?.description ?? $"";
+
         public CatalogEntry InscriptionOrUnknown(int id) => Inscription(id) ?? new CatalogEntry
         { id = id, name = "未知词条", quality = "未收录", description = "此词条未收录；保留原存档数据。" };
         public int[] SortInscriptions(IEnumerable<int> ids) => ids.OrderBy(id => rank.TryGetValue(id, out int index) ? index : int.MaxValue).ToArray();

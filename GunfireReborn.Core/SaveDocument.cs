@@ -25,6 +25,7 @@ namespace GunfireReborn.Core
 
     public sealed class SaveDocument
     {
+        public const int MAX_SOUL = 25000;
         private readonly Catalog catalog;
         private readonly byte[] sourceBytes;
         private readonly Map original;
@@ -63,7 +64,7 @@ namespace GunfireReborn.Core
         }
         public void SetSoul(int value)
         {
-            if (value < 0 || value > 25000) throw new ArgumentOutOfRangeException(nameof(value), "灵玉请输入 0 至 25000 之间的整数。");
+            if (value < 0 || value > 25000) throw new ArgumentOutOfRangeException(nameof(value), $"精魄请输入 0 至 {MAX_SOUL} 之间的整数。");
             Soul = value;
         }
         private Map Record(int slot) => Slots[(object)slot] is Map data && data.Count != 0 ? data : null;

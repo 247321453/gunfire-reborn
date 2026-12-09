@@ -1,15 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
-    <OutputType>Exe</OutputType>
+    <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
     <AssemblyName>枪火重生存档修改器</AssemblyName>
     <PlatformTarget>x64</PlatformTarget>
     <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
     <StartupObject>GunfireReborn.Editor.App</StartupObject>
     <ApplicationIcon>app.ico</ApplicationIcon>
-	<Version>1.2.1</Version>
-	<FileVersion>1.2.1.0</FileVersion>
+	<Version>1.2.2</Version>
+	<FileVersion>1.2.2.0</FileVersion>
 	<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
 	<ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>

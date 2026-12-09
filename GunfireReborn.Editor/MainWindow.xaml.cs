@@ -29,6 +29,7 @@ namespace GunfireReborn.Editor
         private int[] displayedAtLoad = Array.Empty<int>();
         private string initialPrefixText = "";
         private bool loadingForm, loadingSlots, changed, saved;
+        private string lastPickFolder;
         private int PrefixId => (PrefixList.SelectedItem as CatalogEntry)?.id ?? 0;
         private bool PendingWeapon => loadedWeapon != null && (!inscriptionIds.SequenceEqual(displayedAtLoad) ||
             PrefixId != loadedWeapon.PrefixId || PrefixInput.Text.Trim() != initialPrefixText);
@@ -37,6 +38,7 @@ namespace GunfireReborn.Editor
         public MainWindow(string initialPath)
         {
             catalog = Catalog.Load();
+            lastPickFolder = AppDomain.CurrentDomain.BaseDirectory;
             InitializeComponent();
             InputBindings.Add(new KeyBinding(ApplicationCommands.Open, Key.O, ModifierKeys.Control));
             InputBindings.Add(new KeyBinding(ApplicationCommands.SaveAs, Key.S, ModifierKeys.Control));
@@ -48,8 +50,12 @@ namespace GunfireReborn.Editor
         private void OpenClicked(object sender, RoutedEventArgs args) => PromptOpen();
         private void PromptOpen()
         {
-            var picker = new OpenFileDialog { Title = "打开存档", Filter = "枪火重生存档 (*.dat)|*.dat|所有文件 (*.*)|*.*", InitialDirectory = AppDomain.CurrentDomain.BaseDirectory };
-            if (picker.ShowDialog(this) == true && ConfirmAbandon()) Open(picker.FileName);
+            var picker = new OpenFileDialog { Title = "打开存档", Filter = "枪火重生存档 (*.dat)|*.dat|所有文件 (*.*)|*.*", InitialDirectory = lastPickFolder };
+            if (picker.ShowDialog(this) == true && ConfirmAbandon())
+            {
+                lastPickFolder = Path.GetDirectoryName(picker.FileName);
+                Open(picker.FileName);
+            }
         }
         private void Open(string path) => Try("打开存档失败", () =>
         {
@@ -124,9 +130,12 @@ namespace GunfireReborn.Editor
             {
                 selectedSlot = slot;
                 loadedWeapon = document.GetWeapon(slot);
-                SlotHeading.Text = $"槽位 {slot:00}";
                 bool hasWeapon = loadedWeapon != null;
-                WeaponHeading.Text = hasWeapon ? $"{catalog.WeaponName(loadedWeapon.WeaponId)}  ·  #{loadedWeapon.WeaponId}" : "空槽位 · 可以添加武器";
+
+                SlotHeading.Text = hasWeapon ? $"槽位 {slot:00} · {catalog.WeaponName(loadedWeapon.WeaponId)} · #{loadedWeapon.WeaponId}"
+                    : $"槽位 {slot:00}";
+
+                WeaponHeading.Text = hasWeapon ? $"{catalog.WeaponDesc(loadedWeapon.WeaponId)}" : "空槽位 · 可以添加武器";
                 ChooseWeapon.Content = hasWeapon ? "更换武器…" : "在此添加…";
                 DuplicateButton.IsEnabled = DeleteButton.IsEnabled = WeaponForm.IsEnabled = hasWeapon;
                 inscriptionIds.Clear();
@@ -287,19 +296,20 @@ namespace GunfireReborn.Editor
         private bool ApplySoul(bool notify)
         {
             if (document == null) return false;
-            return Try("灵玉修改尚未应用", () =>
+            return Try("精魄修改尚未应用", () =>
             {
                 if (PendingSoul)
                 {
                     if (!int.TryParse(SoulInput.Text.Trim(), NumberStyles.Integer, Invariant, out int value) || value < 0)
-                        throw new InvalidDataException("灵玉请输入 0 至 2147483647 之间的整数。");
+                        throw new InvalidDataException($"精魄请输入 0 至 {SaveDocument.MAX_SOUL} 之间的整数。");
                     if (document.Soul != value) { document.SetSoul(value); changed = true; }
                     SoulInput.Text = document.Soul.ToString(Invariant);
                 }
                 UpdateDirty();
-                if (notify) Status.Text = "灵玉数值已应用；另存为后才会写入文件。";
+                if (notify) Status.Text = "精魄数值已应用；另存为后才会写入文件。";
             });
         }
+
         private void SoulClicked(object sender, RoutedEventArgs args) => ApplySoul(true);
         private void ExportClicked(object sender, RoutedEventArgs args) => Export();
         private bool Export()
@@ -307,10 +317,11 @@ namespace GunfireReborn.Editor
             if (!ApplySoul(false) || !ApplyWeapon(false)) return false;
             var picker = new SaveFileDialog
             {
-                Title = "另存为", FileName = Path.GetFileName(document.SourcePath), InitialDirectory = AppDomain.CurrentDomain.BaseDirectory,
+                Title = "另存为", FileName = Path.GetFileName(document.SourcePath), InitialDirectory = lastPickFolder,
                 DefaultExt = ".dat", Filter = "枪火重生存档 (*.dat)|*.dat|所有文件 (*.*)|*.*", AddExtension = true, OverwritePrompt = true
             };
             if (picker.ShowDialog(this) != true) return false;
+            lastPickFolder = Path.GetDirectoryName(picker.FileName);
             return Try("保存失败", () =>
             {
                 string hash = document.SaveAs(picker.FileName);
