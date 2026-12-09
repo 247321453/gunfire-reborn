@@ -155,7 +155,9 @@ namespace GunfireReborn.Editor
             var selected = PrefixList.SelectedItem as CatalogEntry;
             bool editable = selected != null && selected.id != 0 && selected.mapping_verified && !string.IsNullOrEmpty(selected.stat_key);
             PrefixInput.IsEnabled = editable;
-            PrefixHint.Text = editable ? selected.RangeHint : selected?.id > 0 ? "此映射未收录；保留原前缀数值。" : "当前武器不附加前缀。";
+            PrefixHint.Text = selected == null || selected.id == 0
+                ? "当前武器不附加前缀。"
+                : $"前缀 ID：#{selected.id}" + (editable ? "" : "  ·  此映射未收录；保留原前缀数值。");
         }
         private void PrefixChanged(object sender, SelectionChangedEventArgs args)
         {
@@ -175,8 +177,8 @@ namespace GunfireReborn.Editor
         private void ShowInscription()
         {
             var entry = InscriptionList.SelectedItem as CatalogEntry;
-            InscriptionDetail.Text = entry == null ? "选择一条词条查看说明。" :
-                (entry.description ?? entry.name) + (loadedWeapon != null && !entry.Allows(loadedWeapon.WeaponId) ? "\n此词条不适配当前武器，请在保存前手动移除或替换。" : "");
+            InscriptionDetail.Text = entry == null ? "选择一条词条查看 ID。" :
+                $"词条 ID：#{entry.id}" + (loadedWeapon != null && !entry.Allows(loadedWeapon.WeaponId) ? "\n此词条不适配当前武器，请在保存前手动移除或替换。" : "");
             RemoveInscriptionButton.IsEnabled = entry != null;
         }
         private void InscriptionChanged(object sender, SelectionChangedEventArgs args) { if (InscriptionDetail != null) ShowInscription(); }
@@ -195,7 +197,8 @@ namespace GunfireReborn.Editor
         {
             if (loadedWeapon == null) return;
             if (inscriptionIds.Count >= 6) { MessageBox.Show(this, "一把武器最多配置 6 条词条，请先移除一条。", "词条已满"); return; }
-            var picker = new ItemPicker(this, "添加武器词条", "可按品质筛选，或关闭适配筛选查看不可添加项及原因。", catalog.Inscriptions, InscriptionRestriction);
+            var picker = new ItemPicker(this, "添加武器词条", "可按品质筛选，或关闭适配筛选查看不可添加项及原因。", catalog.Inscriptions, InscriptionRestriction,
+                showDescriptionInList: true);
             if (picker.ShowDialog() != true) return;
             var sorted = catalog.SortInscriptions(inscriptionIds.Concat(new[] { picker.Selected.id }));
             inscriptionIds.Clear(); inscriptionIds.AddRange(sorted);

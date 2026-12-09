@@ -26,6 +26,15 @@ namespace GunfireReborn.Core
         public decimal raw_scale { get; set; } = 1;
         public string unit { get; set; }
         public string Label => id == 0 ? name : $"{name}  ·  #{id}";
+        public string PrefixLabel
+        {
+            get
+            {
+                if (id == 0) return name;
+                string label = string.IsNullOrWhiteSpace(description) || description == name ? name : $"{name}  ·  {description}";
+                return mapping_verified && !string.IsNullOrEmpty(stat_key) ? $"{label}  ·  {RangeHint}" : label;
+            }
+        }
         public string Category => quality ?? type?.ToString() ?? "";
         public string SearchText => $"{id} {name} {description} {Category}";
         public bool Allows(int weaponId) => weapon_ids == null || weapon_ids.Contains(weaponId);

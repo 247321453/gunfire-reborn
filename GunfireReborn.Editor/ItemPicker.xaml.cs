@@ -18,10 +18,18 @@ namespace GunfireReborn.Editor
             internal Row(CatalogEntry entry, string status) { Entry = entry; Status = status; }
         }
         private readonly Row[] source;
+        private readonly bool showDescriptionInList;
         public CatalogEntry Selected { get; private set; }
-        internal ItemPicker(Window owner, string title, string explanation, IEnumerable<CatalogEntry> entries, Func<CatalogEntry, string> restriction = null)
+        internal ItemPicker(Window owner, string title, string explanation, IEnumerable<CatalogEntry> entries,
+            Func<CatalogEntry, string> restriction = null, bool showDescriptionInList = false)
         {
+            this.showDescriptionInList = showDescriptionInList;
             InitializeComponent();
+            if (showDescriptionInList)
+            {
+                Results.View = (GridView)FindResource("InscriptionResultsView");
+                Results.ItemContainerStyle = (Style)FindResource("InscriptionResultRow");
+            }
             Owner = owner;
             Title = title;
             Explanation.Text = explanation;
@@ -51,7 +59,9 @@ namespace GunfireReborn.Editor
             if (Detail == null || AcceptButton == null) return;
             var row = Results.SelectedItem as Row;
             AcceptButton.IsEnabled = row?.CanChoose == true;
-            Detail.Text = row == null ? "没有符合条件的项目。" : (row.Entry.description ?? row.Entry.name) + (row.CanChoose ? "" : "\n不可添加：" + row.Status);
+            if (row == null) { Detail.Text = "没有符合条件的项目。"; return; }
+            string detail = showDescriptionInList ? $"词条 ID：#{row.Entry.id}\n名称：{row.Entry.name}" : row.Entry.description ?? row.Entry.name;
+            Detail.Text = detail + (row.CanChoose ? "" : "\n不可添加：" + row.Status);
         }
         private void AcceptDoubleClicked(object sender, MouseButtonEventArgs args)
         {
