@@ -2,8 +2,10 @@
   <PropertyGroup><TargetFramework>net48</TargetFramework></PropertyGroup>
   <ItemGroup>
     <Reference Include="System.Numerics" />
-    <Reference Include="System.Web.Extensions" />
     <EmbeddedResource Include="Resources\archive_constants.json" LogicalName="archive_constants.json" />
     <EmbeddedResource Include="Resources\catalog.json" LogicalName="catalog.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.1" />
   </ItemGroup>
 </Project>

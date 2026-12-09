@@ -1,3 +1,4 @@
+using Newtonsoft.Json;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -7,13 +8,21 @@ using System.Linq;
 using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
-using System.Web.Script.Serialization;
 using Map = System.Collections.Specialized.OrderedDictionary;
 
 namespace GunfireReborn.Core
 {
     internal static class SaveData
     {
+        private const int MaxJsonChars = 64 * 1024 * 1024;
+        private static readonly JsonSerializerSettings JsonSettings = new JsonSerializerSettings
+        {
+            MaxDepth = 64,
+            DateParseHandling = DateParseHandling.None,
+            TypeNameHandling = TypeNameHandling.None,
+            MetadataPropertyHandling = MetadataPropertyHandling.Ignore
+        };
+
         internal static string Resource(string name)
         {
             // Optional overrides live beside the executable, independent of the working directory.
@@ -23,7 +32,21 @@ namespace GunfireReborn.Core
             using (var reader = new StreamReader(stream ?? throw new InvalidDataException("编辑器缺少内置资源：" + name)))
                 return reader.ReadToEnd();
         }
-        internal static T Json<T>(string name) => new JavaScriptSerializer { MaxJsonLength = PythonMarshal.MaxBytes }.Deserialize<T>(Resource(name));
+        internal static T Json<T>(string name) where T : class
+        {
+            string json = Resource(name);
+            if (json.Length > MaxJsonChars) throw new InvalidDataException("JSON 资源超过大小限制：" + name);
+            try
+            {
+                return JsonConvert.DeserializeObject<T>(json, JsonSettings)
+                    ?? throw new InvalidDataException("JSON 资源内容为空：" + name);
+            }
+            catch (JsonException e)
+            {
+                throw new InvalidDataException("无法解析 JSON 资源：" + name, e);
+            }
+        }
+
         internal static Map Copy(Map source)
         {
             var result = new Map();

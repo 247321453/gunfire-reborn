@@ -17,7 +17,7 @@
             </StackPanel>
             <StackPanel>
                 <TextBlock Text="枪火重生 · 存档编辑器" FontSize="24" FontWeight="SemiBold"/>
-                <TextBlock Text="PC 离线存档  /  WPF 1.2" Style="{StaticResource MutedText}" Margin="0,3,0,0"/>
+                <TextBlock Text="PC 离线存档" Style="{StaticResource MutedText}" Margin="0,3,0,0"/>
             </StackPanel>
         </DockPanel>
         <Border Grid.Row="1" Style="{StaticResource Panel}" Margin="0,0,0,12">
@@ -31,7 +31,7 @@
                     <TextBlock x:Name="FileLabel" Text="从本机选择 EF2S 格式的 .dat 文件。" Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis" Margin="0,4,14,0"/>
                 </StackPanel>
                 <StackPanel x:Name="SoulPanel" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" IsEnabled="False">
-                    <Label Content="灵玉数量" Target="{Binding ElementName=SoulInput}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                    <Label Content="精魄数量" Target="{Binding ElementName=SoulInput}" VerticalAlignment="Center" Margin="0,0,5,0"/>
                     <TextBox x:Name="SoulInput" Width="126" TextChanged="FormChanged"/>
                     <Button Content="应用" Margin="7,0,0,0" Click="SoulClicked"/>
                 </StackPanel>

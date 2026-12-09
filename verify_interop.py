@@ -50,11 +50,11 @@ def verify(executable):
         expected[1]["Com"]["Enhance"]["EH"][13804]["AttSpeed"] = (2001, 0)
         assert expected == found
         reopened = SaveDocument.load(directory / "interop.dat", load_catalog())
-        assert reopened.get_soul() == 36000 and reopened.list_weapons()[-1]["slot"] == 16
+        assert reopened.get_soul() == 24000 and reopened.list_weapons()[-1]["slot"] == 16
         for item in (cash, edited):
             graph = item.pop("Graph")
             assert graph[0] is graph[1] and graph[0][0] is graph[0]
-            assert item["活动"]["Cash"] == 36000
+            assert item["活动"]["Cash"] == 24000
             item["活动"]["Cash"] = original["活动"]["Cash"]
             item["基础"]["WeaponStore"] = original["基础"]["WeaponStore"]
             assert item == {key: val for key, val in original.items() if key != "Graph"}

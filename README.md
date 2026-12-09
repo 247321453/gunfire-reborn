@@ -1,6 +1,6 @@
 # 枪火重生存档编辑器 · WPF 版
 
-这是原 Python 编辑器的 C# 移植版，面向 Windows 和 .NET Framework 4.8（`net48`）。运行不需要 Python 或第三方库。武器资料表及存档参数编译进核心程序集；不会联网、自动找存档或接触游戏进程。
+这是原 Python 编辑器的 C# 移植版，面向 Windows 和 .NET Framework 4.8（`net48`）。运行不需要 Python，也不用单独安装 Newtonsoft.Json：它由 Costura 打包进 EXE。武器资料表及存档参数编译进核心程序集；不会联网、自动找存档或接触游戏进程。
 
 ## 使用
 

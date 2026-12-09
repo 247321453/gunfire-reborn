@@ -91,12 +91,12 @@ namespace GunfireReborn.Tests
             Check(doc.SlotNumbers.SequenceEqual(Enumerable.Range(1, 16)) && doc.WeaponCount == 12 && doc.CharacterName == "合成角色", "summary mismatch");
             Check(File.ReadAllBytes(source).SequenceEqual(doc.ExportBytes()), "unedited export was changed");
             Reject<ArgumentOutOfRangeException>(() => doc.SetSoul(-1));
-            doc.SetSoul(36000);
+            doc.SetSoul(24000);
             string path = PathFor("cash");
             doc.SaveAs(path);
             var original = Read(source);
             var changed = Read(path);
-            Check(Load(path).Soul == 36000, "cash was not saved");
+            Check(Load(path).Soul == 24000, "cash was not saved");
             changed.Sub("活动")["Cash"] = original.Sub("活动")["Cash"];
             Check(Canon(original).SequenceEqual(Canon(changed)), "cash-only export modified other fields or ciphertext");
         }
@@ -192,7 +192,7 @@ namespace GunfireReborn.Tests
             var doc = Load(source);
             Check(File.ReadAllBytes(source).SequenceEqual(doc.ExportBytes()), "Python fixture no-op changed bytes");
             Check(doc.Soul == 22159 && doc.GetWeapon(1).PrefixValue == 30m, "Python fixture inputs were not read");
-            doc.SetSoul(36000);
+            doc.SetSoul(24000);
             doc.SaveAs(Path.Combine(targetDirectory, "cash.dat"));
             var item = doc.GetWeapon(1);
             doc.UpsertWeapon(1, item.WeaponId, item.Inscriptions, 13804, 20.01m);
