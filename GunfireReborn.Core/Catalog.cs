@@ -39,7 +39,7 @@ namespace GunfireReborn.Core
         public string SearchText => $"{id} {name} {description} {Category}";
         public bool Allows(int weaponId) => weapon_ids == null || weapon_ids.Contains(weaponId);
         public bool Gemini => is_gemini || quality == "双子";
-        public string RangeHint => $"范围 {Format(min)}–{Format(max)}{unit}  ·  步长 {Format(step)}";
+        public string RangeHint => $" {Format(min)}–{Format(max)}{unit}  ·  射程 {Format(step)}";
         public static string Format(decimal value) => value.ToString("0.############################", CultureInfo.InvariantCulture);
     }
 
