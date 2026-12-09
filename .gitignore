@@ -2,3 +2,5 @@ build/
 bin/
 obj/
 packages/
+.vs/
+.github/

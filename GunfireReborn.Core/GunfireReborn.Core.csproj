@@ -3,7 +3,7 @@
   <ItemGroup>
     <Reference Include="System.Numerics" />
     <Reference Include="System.Web.Extensions" />
-    <EmbeddedResource Include="..\..\catalog.json" LogicalName="catalog.json" />
-    <EmbeddedResource Include="..\..\resources\archive_constants.json" LogicalName="archive_constants.json" />
+    <EmbeddedResource Include="Resources\archive_constants.json" LogicalName="archive_constants.json" />
+    <EmbeddedResource Include="Resources\catalog.json" LogicalName="catalog.json" />
   </ItemGroup>
 </Project>

@@ -16,6 +16,9 @@ namespace GunfireReborn.Core
     {
         internal static string Resource(string name)
         {
+            // Optional overrides live beside the executable, independent of the working directory.
+            string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, name);
+            if (File.Exists(path)) return File.ReadAllText(path, Encoding.UTF8);
             using (var stream = typeof(SaveData).Assembly.GetManifestResourceStream(name))
             using (var reader = new StreamReader(stream ?? throw new InvalidDataException("编辑器缺少内置资源：" + name)))
                 return reader.ReadToEnd();
