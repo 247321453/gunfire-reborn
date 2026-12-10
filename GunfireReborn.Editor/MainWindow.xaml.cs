@@ -98,7 +98,7 @@ namespace GunfireReborn.Editor
                 var list = document.SlotNumbers.Select(number =>
                 {
                     var weapon = document.GetWeapon(number);
-                    return new SlotRow(number, weapon == null ? $"{number:00}   空槽位" : $"{number:00}   {catalog.WeaponName(weapon.WeaponId)}  ·  #{weapon.WeaponId}");
+                    return new SlotRow(number, weapon == null ? $"{number:00}   空槽位" : $"{number:00}   {catalog.WeaponName(weapon.WeaponId)}  ·  {catalog.WeaponType(weapon.WeaponId)}");
                 }).Where(row => row.Label.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0).ToArray();
                 SlotList.ItemsSource = list;
                 SlotList.SelectedItem = list.FirstOrDefault(row => row.Number == selectedSlot);
@@ -132,7 +132,7 @@ namespace GunfireReborn.Editor
                 loadedWeapon = document.GetWeapon(slot);
                 bool hasWeapon = loadedWeapon != null;
 
-                SlotHeading.Text = hasWeapon ? $"槽位 {slot:00} · {catalog.WeaponName(loadedWeapon.WeaponId)} · #{loadedWeapon.WeaponId}"
+                SlotHeading.Text = hasWeapon ? $"槽位 {slot:00} · {catalog.WeaponName(loadedWeapon.WeaponId)} · {catalog.WeaponType(loadedWeapon.WeaponId)} · #{loadedWeapon.WeaponId}"
                     : $"槽位 {slot:00}";
 
                 WeaponHeading.Text = hasWeapon ? $"{catalog.WeaponDesc(loadedWeapon.WeaponId)}" : "空槽位 · 可以添加武器";
