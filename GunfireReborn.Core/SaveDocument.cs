@@ -39,17 +39,19 @@ namespace GunfireReborn.Core
         public string CharacterGrade => Display(original.Sub("活动")["Grade"], "—");
         private static string Display(object value, string fallback) => value == null ? fallback : Convert.ToString(value, CultureInfo.InvariantCulture);
 
-        private SaveDocument(string path, byte[] raw, Map data, Catalog catalog)
+        private SaveDocument(string path, byte[] raw, Map data, Catalog catalog, IEnumerable<uint> fallbackAccounts)
         {
             SourcePath = path; sourceBytes = raw; original = data; this.catalog = catalog;
             var activity = data["活动"] as Map ?? throw new InvalidDataException("找不到灵玉和角色信息。");
             object cash = activity["Cash"];
             originalSoul = cash is int amount ? amount : cash is BigInteger big ? big : throw new InvalidDataException("存档的灵玉字段格式不受支持。");
             Soul = originalSoul;
-            vault = VaultCodec.Load(data["基础"] as Map ?? throw new InvalidDataException("存档中没有有效的基础资料。"));
+            vault = VaultCodec.Load(data["基础"] as Map ?? throw new InvalidDataException("存档中没有有效的基础资料。"), fallbackAccounts);
         }
 
-        public static SaveDocument Load(string path, Catalog catalog)
+        public static SaveDocument Load(string path, Catalog catalog) => Load(path, catalog, null);
+
+        internal static SaveDocument Load(string path, Catalog catalog, IEnumerable<string> steamRoots)
         {
             path = Path.GetFullPath(path);
             byte[] raw;
@@ -60,7 +62,7 @@ namespace GunfireReborn.Core
                 raw = reader.ReadBytes((int)stream.Length);
             }
             var data = PythonMarshal.Read(ArchiveCodec.Decode(raw)) as Map ?? throw new InvalidDataException("不是支持的 PC 存档。");
-            return new SaveDocument(path, raw, data, catalog ?? throw new ArgumentNullException(nameof(catalog)));
+            return new SaveDocument(path, raw, data, catalog ?? throw new ArgumentNullException(nameof(catalog)), SteamAccounts.Find(path, steamRoots));
         }
         public void SetSoul(int value)
         {
@@ -239,7 +241,7 @@ namespace GunfireReborn.Core
             var raw = ArchiveCodec.Encode(serialized);
             var reopened = (Map)PythonMarshal.Read(ArchiveCodec.Decode(raw));
             if (!PythonMarshal.Write(reopened).SequenceEqual(serialized) ||
-                !PythonMarshal.Write(VaultCodec.Load(reopened.Sub("基础")).WorkingVault).SequenceEqual(payload))
+                !PythonMarshal.Write(vault.ReadBack(reopened.Sub("基础"))).SequenceEqual(payload))
                 throw new InvalidDataException("导出后的重新读取验证失败，文件未保存。");
             if (!WithoutTargets(reopened).SequenceEqual(WithoutTargets(original)))
                 throw new InvalidDataException("检测到目标之外的数据发生变化，文件未保存。");

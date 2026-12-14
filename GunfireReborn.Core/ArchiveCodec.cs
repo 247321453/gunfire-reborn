@@ -119,15 +119,18 @@ namespace GunfireReborn.Core
             originalVault = PythonMarshal.Write(vault);
         }
         private static string Md5Hex(byte[] input) { using (var hash = MD5.Create()) return SaveData.Hex(hash.ComputeHash(input)); }
-        private static IEnumerable<byte[]> AccountKeys(Map basic)
+        private static IEnumerable<byte[]> AccountKeys(Map basic, IEnumerable<uint> fallbackAccounts = null)
         {
             var birth = basic["ArchiveBirthInfo"] as Map;
             var seen = new HashSet<BigInteger>();
-            foreach (object item in new[] { basic["BirAccount"], birth?["Creator"] })
+            // Concat only starts enumerating local accounts after the embedded candidates are exhausted.
+            var candidates = new[] { basic["BirAccount"], birth?["Creator"] };
+            foreach (object item in candidates.Concat(fallbackAccounts?.Cast<object>() ?? Enumerable.Empty<object>()))
             {
                 BigInteger account;
                 if (item is int number) account = number;
                 else if (item is BigInteger big) account = big;
+                else if (item is uint local) account = local;
                 else if (!(item is string text) || text.Length == 0 || text.Length > 4096 || text.Any(ch => ch < '0' || ch > '9') ||
                          !BigInteger.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out account)) continue;
                 if (account > 0 && seen.Add(account)) yield return Encoding.ASCII.GetBytes("GUNFIRE" + account.ToString(CultureInfo.InvariantCulture));
@@ -165,21 +168,30 @@ namespace GunfireReborn.Core
                 throw new InvalidDataException("宝库数据校验失败。");
             return Validate(PythonMarshal.Read(body, 0, length));
         }
-        internal static VaultCodec Load(Map basic)
+        internal static VaultCodec Load(Map basic, IEnumerable<uint> fallbackAccounts = null)
         {
-            var keys = AccountKeys(basic).ToArray();
-            if (!basic.Contains("WeaponStore")) return new VaultCodec(null, keys.FirstOrDefault(), new Map());
+            if (!basic.Contains("WeaponStore")) return new VaultCodec(null, AccountKeys(basic).FirstOrDefault(), new Map());
             object storage = basic["WeaponStore"];
-            if (storage is Map plain) return new VaultCodec(plain, keys.FirstOrDefault(), SaveData.Copy(Validate(plain)));
+            if (storage is Map plain) return new VaultCodec(plain, AccountKeys(basic).FirstOrDefault(), SaveData.Copy(Validate(plain)));
             if (!(storage is byte[] blob)) throw new InvalidDataException("此存档的宝库储存格式暂不支持。");
-            if (keys.Length == 0) throw new InvalidDataException("存档缺少宝库所需的原始账号标识。");
-            foreach (byte[] key in keys)
+            if (blob.Length == 0 || blob.Length % 8 != 0) throw new InvalidDataException("宝库加密数据不完整。");
+            bool attempted = false;
+            foreach (byte[] key in AccountKeys(basic, fallbackAccounts))
             {
+                attempted = true;
                 try { return new VaultCodec(blob, key, Decrypt(blob, key)); }
                 catch (InvalidDataException) { }
                 catch (CryptographicException) { }
             }
-            throw new InvalidDataException("无法解密宝库：账号标识、数据完整性或游戏版本不匹配。");
+            if (!attempted) throw new InvalidDataException("未找到宝库账号标识。请在保存这份存档的 Steam 电脑上打开。");
+            throw new InvalidDataException("宝库未通过解密校验。请确认本机有对应的 Steam 存档目录，或检查存档是否完整、版本是否兼容。");
+        }
+        internal Map ReadBack(Map basic)
+        {
+            // Verify with the same key used to read or write the vault, without re-scanning the machine.
+            if (!(basic["WeaponStore"] is byte[] blob)) return Load(basic).WorkingVault;
+            if (accountKey == null) throw new InvalidDataException("缺少宝库加密信息，无法验证导出结果。");
+            return Decrypt(blob, accountKey);
         }
         internal bool IsUnchanged(byte[] payload) => payload.SequenceEqual(originalVault);
         internal void Store(Map basic, byte[] payload)

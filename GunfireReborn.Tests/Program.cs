@@ -187,6 +187,83 @@ namespace GunfireReborn.Tests
             doc.SaveAs(path);
             Check(Load(path).Soul == 10, "overwrite did not publish result");
         }
+        private static IEnumerable<string> UnexpectedSteamRoots() =>
+            Enumerable.Repeat(0, 1).Select<int, string>(_ => throw new Exception("Steam lookup should not have run"));
+
+        private static void SteamFallbackAndSave(string source)
+        {
+            var data = Read(source);
+            var basic = data.Sub("基础");
+            basic["BirAccount"] = 777;
+            basic.Remove("ArchiveBirthInfo");
+            string input = PathFor("desktop-copy");
+            Write(input, data);
+            byte[] original = File.ReadAllBytes(input);
+            byte[] ciphertext = (byte[])basic["WeaponStore"];
+            Reject<InvalidDataException>(() => SaveDocument.Load(input, catalog, Array.Empty<string>()));
+
+            var steam = Directory.CreateDirectory(Path.Combine(directory, "fake-steam"));
+            foreach (string candidate in new[] { "42424242", "999999", "4294967295", "4294967296", "０１２", "000" })
+                steam.CreateSubdirectory(Path.Combine("userdata", candidate, "1217060", "remote"));
+            steam.CreateSubdirectory(Path.Combine("userdata", "123", "1217060"));
+            steam.CreateSubdirectory(Path.Combine("userdata", "456", "999999", "remote"));
+            var roots = new[] { Path.Combine(directory, "missing-steam"), steam.FullName, steam.FullName };
+            Check(SteamAccounts.Find(input, roots).OrderBy(id => id).SequenceEqual(new uint[] { 999999, 42424242, uint.MaxValue }),
+                "Steam accounts were not restricted to valid IDs with a Gunfire Reborn remote directory");
+            var doc = SaveDocument.Load(input, catalog, roots);
+            Check(doc.WeaponCount == 12 && original.SequenceEqual(doc.ExportBytes()), "fallback no-op changed source bytes");
+            doc.SetSoul(24000);
+            string cash = PathFor("fallback-cash");
+            doc.SaveAs(cash);
+            Check(ciphertext.SequenceEqual((byte[])Read(cash).Sub("基础")["WeaponStore"]), "fallback cash edit changed vault ciphertext");
+            doc.UpsertWeapon(16, 1002, new[] { 4801 }, 0, null);
+            string edited = PathFor("fallback-edited");
+            doc.SaveAs(edited);
+            var reopened = SaveDocument.Load(edited, catalog, roots);
+            var reopenedBasic = Read(edited).Sub("基础");
+            Check(reopened.Soul == 24000 && reopened.GetWeapon(16).WeaponId == 1002, "fallback vault failed to reopen after edit");
+            Check((int)reopenedBasic["BirAccount"] == 777 && !reopenedBasic.Contains("ArchiveBirthInfo") &&
+                original.SequenceEqual(File.ReadAllBytes(input)), "fallback modified the input or persisted the local account");
+        }
+
+        private static void SteamFallbackOrderAndIntegrity(string source)
+        {
+            var data = Read(source);
+            var basic = data.Sub("基础");
+            basic["BirAccount"] = 777;
+            string migrated = PathFor("creator-fallback");
+            Write(migrated, data);
+            var doc = SaveDocument.Load(migrated, catalog, UnexpectedSteamRoots());
+            doc.SetSoul(11);
+            Check(doc.ExportBytes().Length > 0, "embedded Creator did not decrypt the vault");
+
+            basic.Remove("BirAccount");
+            basic.Remove("ArchiveBirthInfo");
+            string remote = Directory.CreateDirectory(Path.Combine(directory, "userdata", "42424242", "1217060", "remote")).FullName;
+            string input = Path.Combine(remote, "user_3.dat");
+            Write(input, data);
+            doc = SaveDocument.Load(input, catalog, UnexpectedSteamRoots());
+            Check(doc.WeaponCount == 12, "account in the save path was not tried before the installation roots");
+            doc.UpsertWeapon(16, 1002, new[] { 4801 }, 0, null);
+            string moved = PathFor("from-steam-path");
+            doc.SaveAs(moved);
+            var saved = VaultCodec.Load(Read(moved).Sub("基础"), new uint[] { 42424242 });
+            Check((int)saved.WorkingVault.Sub(16)["SID"] == 1002, "path fallback key was not reused for export");
+
+            var corrupt = (byte[])basic["WeaponStore"];
+            corrupt[0] ^= 1;
+            Write(input, data);
+            Reject<InvalidDataException>(() => SaveDocument.Load(input, catalog, Array.Empty<string>()));
+            basic["WeaponStore"] = new byte[7];
+            Write(input, data);
+            Reject<InvalidDataException>(() => SaveDocument.Load(input, catalog, UnexpectedSteamRoots()));
+            basic.Remove("WeaponStore");
+            Write(input, data);
+            Check(SaveDocument.Load(input, catalog, UnexpectedSteamRoots()).WeaponCount == 0, "absent vault triggered Steam lookup");
+            basic["WeaponStore"] = FixtureVault();
+            Write(input, data);
+            Check(SaveDocument.Load(input, catalog, UnexpectedSteamRoots()).WeaponCount == 12, "plain vault triggered Steam lookup");
+        }
         private static void Interop(string source, string targetDirectory)
         {
             var doc = Load(source);
@@ -216,15 +293,16 @@ namespace GunfireReborn.Tests
                     {
                         (nameof(MarshalTypes), MarshalTypes), (nameof(UntouchedAndCash), () => UntouchedAndCash(source)),
                         (nameof(RulesAndSlots), () => RulesAndSlots(source)), (nameof(PrefixBounds), () => PrefixBounds(source)),
-                        (nameof(PlainAbsentAndLegacy), PlainAbsentAndLegacy), (nameof(CorruptAndAtomic), () => CorruptAndAtomic(source))
+                        (nameof(PlainAbsentAndLegacy), PlainAbsentAndLegacy), (nameof(CorruptAndAtomic), () => CorruptAndAtomic(source)),
+                        (nameof(SteamFallbackAndSave), () => SteamFallbackAndSave(source)),
+                        (nameof(SteamFallbackOrderAndIntegrity), () => SteamFallbackOrderAndIntegrity(source))
                     };
                     foreach (var test in tests) { test.Run(); Console.WriteLine("PASS " + test.Name); }
                     Console.WriteLine($"{tests.Length} test groups passed.");
                 }
                 finally
                 {
-                    foreach (string file in Directory.EnumerateFiles(directory)) File.Delete(file);
-                    Directory.Delete(directory);
+                    Directory.Delete(directory, recursive: true);
                 }
                 return 0;
             }
