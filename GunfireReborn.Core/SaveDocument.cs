@@ -250,6 +250,10 @@ namespace GunfireReborn.Core
         public string SaveAs(string path)
         {
             string target = Path.GetFullPath(path);
+            if (File.Exists(target))
+            {
+                File.Copy(target, target+".bak", true);
+            }
             byte[] raw = ExportBytes();
             string directory = Path.GetDirectoryName(target);
             Directory.CreateDirectory(directory);

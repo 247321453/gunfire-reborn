@@ -78,19 +78,29 @@
                     <Grid x:Name="WeaponForm" Grid.Row="1" Margin="0,12,0,0" IsEnabled="False">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
                             <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="0"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
-                        <DockPanel Margin="0,0,0,7">
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                <Button Content="添加词条…" Click="AddInscriptionClicked"/>
-                                <Button x:Name="RemoveInscriptionButton" Content="移除" Margin="0" Click="RemoveInscriptionClicked"/>
-                            </StackPanel>
-                            <TextBlock x:Name="InscriptionHeading" Text="词条" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                        </DockPanel>
-                        <ListBox Grid.Row="1" x:Name="InscriptionList" AutomationProperties.Name="当前武器词条" SelectionChanged="InscriptionChanged"
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="0"/>
+                            </Grid.RowDefinitions>
+                            <Label Content="前缀" Target="{Binding ElementName=PrefixList}" VerticalAlignment="Center" Padding="0,0,7,0"/>
+                            <ComboBox x:Name="PrefixList" Grid.Column="1" DisplayMemberPath="PrefixLabel" SelectionChanged="PrefixChanged"/>
+                            <TextBox x:Name="PrefixInput" Grid.Column="2" Width="112" Margin="7,0,0,0" AutomationProperties.Name="前缀数值" TextChanged="FormChanged"/>
+                            <TextBlock x:Name="PrefixHint" Visibility="Hidden" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource MutedText}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        </Grid>
+                        <ListBox Grid.Row="2" x:Name="InscriptionList" AutomationProperties.Name="当前武器词条" SelectionChanged="InscriptionChanged"
                HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
@@ -129,27 +139,19 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-                        <Border Grid.Row="2" Background="#F1F6F8" Padding="9,6" Margin="0,7,0,9" MinHeight="42">
+                        <Border Grid.Row="3" Background="#F1F6F8" Padding="9,6" Margin="0,7,0,9" MinHeight="0" Visibility="Hidden">
                             <ScrollViewer MaxHeight="61" VerticalScrollBarVisibility="Auto">
                                 <TextBlock x:Name="InscriptionDetail" Style="{StaticResource MutedText}" TextWrapping="Wrap"/>
                             </ScrollViewer>
                         </Border>
-                        <Grid Grid.Row="3">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <Label Content="前缀" Target="{Binding ElementName=PrefixList}" VerticalAlignment="Center" Padding="0,0,7,0"/>
-                            <ComboBox x:Name="PrefixList" Grid.Column="1" DisplayMemberPath="PrefixLabel" SelectionChanged="PrefixChanged"/>
-                            <TextBox x:Name="PrefixInput" Grid.Column="2" Width="112" Margin="7,0,0,0" AutomationProperties.Name="前缀数值" TextChanged="FormChanged"/>
-                            <TextBlock x:Name="PrefixHint" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource MutedText}" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                        </Grid>
-                        <Button Grid.Row="4" x:Name="ApplyButton" Content="应用武器修改" Style="{StaticResource Primary}" HorizontalAlignment="Right" Margin="0,9,0,0" Click="ApplyWeaponClicked"/>
+                        <DockPanel Margin="0,10,0,7" Grid.Row="4">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="添加词条…" Click="AddInscriptionClicked"/>
+                                <Button x:Name="RemoveInscriptionButton" Content="移除" Margin="0" Click="RemoveInscriptionClicked"/>
+                            </StackPanel>
+                            <TextBlock x:Name="InscriptionHeading" Text="词条" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <Button Grid.Row="5" x:Name="ApplyButton" Content="应用武器修改" Style="{StaticResource Primary}" HorizontalAlignment="Right" Margin="0,9,0,0" Click="ApplyWeaponClicked"/>
                     </Grid>
                 </Grid>
             </Border>
