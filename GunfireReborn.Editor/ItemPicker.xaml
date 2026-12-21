@@ -42,7 +42,7 @@
                 </StackPanel>
                 <TextBlock x:Name="ResultCount" VerticalAlignment="Center" Style="{StaticResource MutedText}"/>
             </DockPanel>
-            <Border DockPanel.Dock="Bottom" Background="#F1F6F8" Padding="9,6" Margin="0,7,0,0" Height="69">
+            <Border DockPanel.Dock="Bottom" Background="#F1F6F8" Padding="9,6" Margin="0,7,0,0" Height="69" Visibility="Collapsed">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <TextBlock x:Name="Detail" TextWrapping="Wrap"/>
                 </ScrollViewer>
