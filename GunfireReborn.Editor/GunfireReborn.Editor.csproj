@@ -8,8 +8,8 @@
     <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
     <StartupObject>GunfireReborn.Editor.App</StartupObject>
     <ApplicationIcon>app.ico</ApplicationIcon>
-	<Version>1.2.4</Version>
-	<FileVersion>1.2.4.0</FileVersion>
+	<Version>1.2.5</Version>
+	<FileVersion>1.2.5.0</FileVersion>
 	<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
 	<ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>

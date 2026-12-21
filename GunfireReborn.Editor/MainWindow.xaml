@@ -1,6 +1,6 @@
 <Window x:Class="GunfireReborn.Editor.MainWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="枪火重生 · 存档编辑器 1.2.4" Width="1060" Height="740" MinWidth="1024" MinHeight="620"
+ Title="枪火重生 · 存档编辑器 1.2.5" Width="1060" Height="740" MinWidth="1024" MinHeight="620"
  WindowStartupLocation="CenterScreen" FontFamily="Microsoft YaHei UI" FontSize="13" Foreground="{StaticResource Ink}"
  Background="{StaticResource Canvas}" UseLayoutRounding="True" Closing="ConfirmClose">
     <Grid Margin="20,16">
