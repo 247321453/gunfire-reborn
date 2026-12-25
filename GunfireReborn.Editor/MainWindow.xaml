@@ -1,6 +1,6 @@
 <Window x:Class="GunfireReborn.Editor.MainWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="枪火重生 · 存档编辑器 1.3.2" Width="1060" Height="740" MinWidth="1024" MinHeight="620"
+ Title="枪火重生 · 存档编辑器 1.3.3" Width="1060" Height="740" MinWidth="1024" MinHeight="620"
  WindowStartupLocation="CenterScreen" FontFamily="Microsoft YaHei UI" FontSize="13" Foreground="{StaticResource Ink}"
  Background="{StaticResource Canvas}" UseLayoutRounding="True" Closing="ConfirmClose">
     <Grid Margin="20,16">
@@ -48,8 +48,9 @@
             <Border Style="{StaticResource Panel}">
                 <DockPanel>
                     <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
-                        <TextBlock Text="神兵宝库" Style="{StaticResource Section}"/>
-                        <TextBlock x:Name="CountLabel" Text="— / —" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource MutedText}"/>
+                        <TextBlock Text="神兵宝库" Style="{StaticResource Section}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="CountLabel" Width="70" Margin="8,0,0,0" Text="— / —" VerticalAlignment="Center" Style="{StaticResource MutedText}"/>
+                        <Button Content="清空全部" Width="80" Foreground="Red"  HorizontalAlignment="Right"  Click="DeleteAllClicked"  VerticalAlignment="Center"/>
                     </Grid>
                     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                         <Label Content="筛选" Target="{Binding ElementName=SlotSearch}" VerticalAlignment="Center" Padding="0,0,7,0"/>

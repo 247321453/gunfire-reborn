@@ -272,6 +272,22 @@ namespace GunfireReborn.Editor
             Try("无法移除武器", () => { document.DeleteWeapon(slot); FinishSlotEdit(slot, $"已移除槽位 {slot:00} 的武器。"); });
         }
 
+        private void DeleteAllClicked(object sender, RoutedEventArgs args)
+        {
+            if (MessageBox.Show(this, $"从宝库中移除全部槽位的武器？", "移除全部武器", MessageBoxButton.YesNo,
+                MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            Try("无法移除武器", () => {
+                for (int slot = 1; slot <= document.Capacity; slot++)
+                {
+                    if (document.GetWeapon(slot) != null)
+                    {
+                        document.DeleteWeapon(slot);
+                        FinishSlotEdit(slot, $"已移除槽位 {slot:00} 的武器。");
+                    }
+                }
+            });
+        }
+
         private void ImportWPClicked(object sender, RoutedEventArgs args)
         {
             ImportWeapons();
