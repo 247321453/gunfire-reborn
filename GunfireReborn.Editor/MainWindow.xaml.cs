@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.Serialization.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -269,6 +270,190 @@ namespace GunfireReborn.Editor
                 MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             Try("无法移除武器", () => { document.DeleteWeapon(slot); FinishSlotEdit(slot, $"已移除槽位 {slot:00} 的武器。"); });
         }
+
+        private void ImportWPClicked(object sender, RoutedEventArgs args)
+        {
+            ImportWeapons();
+        }
+
+        private void ExportWPClicked(object sender, RoutedEventArgs args)
+        {
+            if (document == null || !ApplyWeapon(false)) return;
+
+            var weapons = document.SlotNumbers.Select(document.GetWeapon).Where(weapon => weapon != null)
+                .Select(WeaponTransfer.From).ToArray();
+            var window = new WeaponTransferWindow(this, catalog, weapons);
+            if (window.ShowDialog() != true) return;
+
+            if (window.Action == WeaponTransferAction.Export)
+            {
+                ExportWeapons(window.SelectedWeapons);
+            }
+        }
+
+        private void ExportWeapons(IReadOnlyList<WeaponTransfer> weapons)
+        {
+            if (weapons == null || weapons.Count == 0)
+            {
+                MessageBox.Show(this, "请先在窗口中选择至少一把武器。", "没有可导出的武器", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var picker = new SaveFileDialog
+            {
+                Title = "导出武器",
+                FileName = "gunfire-reborn-weapons.json",
+                InitialDirectory = lastPickFolder,
+                DefaultExt = ".json",
+                Filter = "JSON 文件 (*.json)|*.json|所有文件 (*.*)|*.*",
+                AddExtension = true,
+                OverwritePrompt = true
+            };
+            if (picker.ShowDialog(this) != true) return;
+            lastPickFolder = Path.GetDirectoryName(picker.FileName);
+
+            Try("导出武器失败", () =>
+            {
+                var data = new WeaponTransferFile
+                {
+                    Format = WeaponTransferFile.FormatName,
+                    Version = WeaponTransferFile.CurrentVersion,
+                    Weapons = weapons.Select(weapon => weapon.Clone()).ToArray()
+                };
+                var serializer = new DataContractJsonSerializer(typeof(WeaponTransferFile));
+                using (var stream = File.Create(picker.FileName))
+                {
+                    serializer.WriteObject(stream, data);
+                }
+                Status.Text = $"已导出 {weapons.Count} 把武器：{picker.FileName}";
+                Status.ToolTip = Status.Text;
+                MessageBox.Show(this, $"已导出 {weapons.Count} 把武器。\n保存位置：\n{picker.FileName}",
+                    "武器已导出", MessageBoxButton.OK, MessageBoxImage.Information);
+            });
+        }
+
+        private void ImportWeapons()
+        {
+            var picker = new OpenFileDialog
+            {
+                Title = "导入武器",
+                InitialDirectory = lastPickFolder,
+                Filter = "JSON 文件 (*.json)|*.json|所有文件 (*.*)|*.*",
+                Multiselect = false
+            };
+            if (picker.ShowDialog(this) != true) return;
+            lastPickFolder = Path.GetDirectoryName(picker.FileName);
+
+            Try("导入武器失败", () =>
+            {
+                WeaponTransfer[] imported;
+                var serializer = new DataContractJsonSerializer(typeof(WeaponTransferFile));
+                using (var stream = File.OpenRead(picker.FileName))
+                {
+                    var data = serializer.ReadObject(stream) as WeaponTransferFile;
+                    if (data == null || !string.Equals(data.Format, WeaponTransferFile.FormatName, StringComparison.Ordinal) ||
+                        data.Version != WeaponTransferFile.CurrentVersion)
+                        throw new InvalidDataException("不是枪火重生存档编辑器支持的武器 JSON 文件。");
+                    imported = data.Weapons ?? Array.Empty<WeaponTransfer>();
+                }
+
+                var current = document.SlotNumbers.Select(document.GetWeapon).Where(weapon => weapon != null)
+                    .Select(WeaponTransfer.From).ToArray();
+                var candidates = new List<WeaponTransfer>();
+                foreach (var item in imported)
+                {
+                    if (item == null) throw new InvalidDataException("武器列表中包含空项目。");
+                    item.Inscriptions = item.Inscriptions ?? Array.Empty<int>();
+                    if (current.Any(existing => SameWeapon(existing, item)) || candidates.Any(existing => SameWeapon(existing, item)))
+                        continue;
+                    ValidateTransfer(item);
+                    candidates.Add(item);
+                }
+
+                if (candidates.Count == 0)
+                {
+                    MessageBox.Show(this, "导入文件中的武器都已经存在于当前宝库中，或文件不包含武器。", "没有需要导入的武器",
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+
+                int available = document.SlotNumbers.Count(slot => slot <= document.Capacity && document.GetWeapon(slot) == null);
+                if (available == 0)
+                {
+                    MessageBox.Show(this, $"当前宝库已没有空槽位（上限 {document.Capacity}）。请先移除或替换武器。",
+                        "宝库已满", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+
+                var selection = new WeaponImportWindow(this, catalog, candidates, available);
+                if (selection.ShowDialog() != true) return;
+                var selected = selection.SelectedWeapons;
+                if (selected.Count == 0) return;
+
+                int firstSlot = 0;
+                foreach (var item in selected)
+                {
+                    int slot = document.NewSlot();
+                    document.UpsertWeapon(slot, item.WeaponId, item.Inscriptions, item.PrefixId, item.PrefixValue);
+                    if (firstSlot == 0) firstSlot = slot;
+                }
+                changed = true;
+                RefreshDocument(firstSlot, true);
+                Status.Text = $"已导入 {selected.Count} 把武器；另存为后才会写入文件。";
+                MessageBox.Show(this, $"已导入 {selected.Count} 把武器。\n请点击「另存为…」保存修改。", "武器已导入",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            });
+        }
+
+        private void ValidateTransfer(WeaponTransfer item)
+        {
+            if (item.WeaponId <= 0 || catalog.Weapon(item.WeaponId) == null)
+                throw new InvalidDataException($"武器 #{item.WeaponId} 未收录，无法导入。");
+
+            var inscriptions = item.Inscriptions ?? Array.Empty<int>();
+            if (inscriptions.Length > 6 || inscriptions.Distinct().Count() != inscriptions.Length)
+                throw new InvalidDataException($"武器“{catalog.WeaponName(item.WeaponId)}”的词条数量或重复项无效。");
+
+            int gemini = 0, orange = 0;
+            foreach (int id in inscriptions)
+            {
+                var entry = catalog.Inscription(id);
+                if (entry == null) throw new InvalidDataException($"武器“{catalog.WeaponName(item.WeaponId)}”包含未收录词条 #{id}，无法新增。");
+                if (!entry.Allows(item.WeaponId))
+                    throw new InvalidDataException($"武器“{catalog.WeaponName(item.WeaponId)}”不适配词条 #{id}：\n{entry.description ?? entry.name}");
+                if (entry.Gemini) gemini++;
+                if (entry.quality == "橙色") orange++;
+                if ((entry.exclude_ids ?? Array.Empty<int>()).Intersect(inscriptions).Any())
+                    throw new InvalidDataException($"武器“{catalog.WeaponName(item.WeaponId)}”的词条 #{id} 与其他词条互斥。");
+            }
+            if (gemini > 1 || orange > 3)
+                throw new InvalidDataException($"武器“{catalog.WeaponName(item.WeaponId)}”的双子或橙色词条数量超出限制。");
+
+            if (item.PrefixId == 0)
+            {
+                item.PrefixValue = null;
+                return;
+            }
+            var prefix = catalog.Prefix(item.PrefixId);
+            if (prefix == null || !prefix.mapping_verified || string.IsNullOrEmpty(prefix.stat_key) || prefix.raw_scale == 0)
+                throw new InvalidDataException($"武器“{catalog.WeaponName(item.WeaponId)}”的前缀 #{item.PrefixId} 映射未收录，无法导入。");
+            if (!item.PrefixValue.HasValue || item.PrefixValue.Value < prefix.min || item.PrefixValue.Value > prefix.max)
+                throw new InvalidDataException($"武器“{catalog.WeaponName(item.WeaponId)}”的前缀数值无效：{prefix.RangeHint}。");
+            if (decimal.Truncate(item.PrefixValue.Value * prefix.raw_scale) != item.PrefixValue.Value * prefix.raw_scale)
+                throw new InvalidDataException($"武器“{catalog.WeaponName(item.WeaponId)}”的前缀数值小数位过多。");
+            if (!prefix.Allows(item.WeaponId))
+                throw new InvalidDataException($"前缀“{prefix.name}”不适配武器“{catalog.WeaponName(item.WeaponId)}”。");
+        }
+
+        private static bool SameWeapon(WeaponTransfer left, WeaponTransfer right)
+        {
+            if (left == null || right == null || left.WeaponId != right.WeaponId || left.PrefixId != right.PrefixId ||
+                left.PrefixValue != right.PrefixValue) return false;
+            var a = left.Inscriptions ?? Array.Empty<int>();
+            var b = right.Inscriptions ?? Array.Empty<int>();
+            return a.SequenceEqual(b);
+        }
+
         private void FinishSlotEdit(int slot, string status) { changed = true; RefreshDocument(slot, true); Status.Text = status; }
         private bool ApplyWeapon(bool notify)
         {
