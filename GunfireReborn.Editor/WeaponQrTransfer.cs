@@ -33,7 +33,7 @@ namespace GunfireReborn.Editor
         internal static string FromPayload(string payload)
         {
             if (string.IsNullOrWhiteSpace(payload) || !payload.StartsWith(Prefix, StringComparison.Ordinal))
-                throw new InvalidDataException("这不是枪火重生武器二维码。");
+                throw new InvalidDataException("这不是有效二维码。");
             byte[] compressed = FromBase64Url(payload.Substring(Prefix.Length));
             using (var input = new MemoryStream(compressed, false))
             using (var deflate = new DeflateStream(input, CompressionMode.Decompress))
@@ -246,7 +246,7 @@ namespace GunfireReborn.Editor
 
             var result = reader.Decode(source);
             if (result == null || string.IsNullOrWhiteSpace(result.Text))
-                throw new InvalidDataException("图片中没有识别到有效的武器二维码。");
+                throw new InvalidDataException("图片中没有识别到有效的二维码。");
             return result.Text;
         }
 
