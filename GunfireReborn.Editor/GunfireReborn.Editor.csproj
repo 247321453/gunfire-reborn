@@ -28,6 +28,7 @@
     <PackageReference Include="Costura.Fody" Version="6.2.0">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <PackageReference Include="ZXing.Net" Version="0.16.11" />
   </ItemGroup>
   <ItemGroup><Reference Include="System.Numerics" /><ProjectReference Include="..\GunfireReborn.Core\GunfireReborn.Core.csproj" /></ItemGroup>
 </Project>

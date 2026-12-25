@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.Serialization.Json;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -301,18 +302,18 @@ namespace GunfireReborn.Editor
 
             var picker = new SaveFileDialog
             {
-                Title = "导出武器",
-                FileName = "gunfire-reborn-weapons.json",
+                Title = "导出武器二维码",
+                FileName = "gunfire-reborn-weapons.png",
                 InitialDirectory = lastPickFolder,
-                DefaultExt = ".json",
-                Filter = "JSON 文件 (*.json)|*.json|所有文件 (*.*)|*.*",
+                DefaultExt = ".png",
+                Filter = "PNG 图片 (*.png)|*.png|所有文件 (*.*)|*.*",
                 AddExtension = true,
                 OverwritePrompt = true
             };
             if (picker.ShowDialog(this) != true) return;
             lastPickFolder = Path.GetDirectoryName(picker.FileName);
 
-            Try("导出武器失败", () =>
+            Try("导出武器二维码失败", () =>
             {
                 var data = new WeaponTransferFile
                 {
@@ -321,39 +322,84 @@ namespace GunfireReborn.Editor
                     Weapons = weapons.Select(weapon => weapon.Clone()).ToArray()
                 };
                 var serializer = new DataContractJsonSerializer(typeof(WeaponTransferFile));
-                using (var stream = File.Create(picker.FileName))
+                string json;
+                using (var stream = new MemoryStream())
                 {
                     serializer.WriteObject(stream, data);
+                    json = Encoding.UTF8.GetString(stream.ToArray());
                 }
-                Status.Text = $"已导出 {weapons.Count} 把武器：{picker.FileName}";
-                Status.ToolTip = Status.Text;
-                MessageBox.Show(this, $"已导出 {weapons.Count} 把武器。\n保存位置：\n{picker.FileName}",
-                    "武器已导出", MessageBoxButton.OK, MessageBoxImage.Information);
+
+                var bitmap = WeaponQrTransfer.CreateQrCode(WeaponQrTransfer.ToPayload(json));
+                WeaponQrTransfer.SavePng(bitmap, picker.FileName);
+                try
+                {
+                    WeaponQrTransfer.CopyToClipboard(bitmap);
+                }
+                catch (Exception error)
+                {
+                    Status.Text = $"已导出 {weapons.Count} 把武器：{picker.FileName}（复制到剪贴板失败）";
+                    Status.ToolTip = error.Message;
+                    MessageBox.Show(this,
+                        $"已保存二维码图片，但复制到剪贴板失败。\n保存位置：\n{picker.FileName}\n\n{error.Message}",
+                        "二维码已保存", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                Status.Text = $"已导出 {weapons.Count} 把武器，二维码图片已保存，分享文字和图片已复制到剪贴板。";
+                Status.ToolTip = picker.FileName;
+                MessageBox.Show(this,
+                    $"已导出 {weapons.Count} 把武器。\n图片已保存到：\n{picker.FileName}\n\n分享文字和二维码图片也已复制到剪贴板，可直接粘贴到聊天软件。",
+                    "二维码已导出", MessageBoxButton.OK, MessageBoxImage.Information);
             });
         }
 
         private void ImportWeapons()
         {
-            var picker = new OpenFileDialog
+            string payload = null;
+            try
             {
-                Title = "导入武器",
-                InitialDirectory = lastPickFolder,
-                Filter = "JSON 文件 (*.json)|*.json|所有文件 (*.*)|*.*",
-                Multiselect = false
-            };
-            if (picker.ShowDialog(this) != true) return;
-            lastPickFolder = Path.GetDirectoryName(picker.FileName);
+                payload = WeaponQrTransfer.DecodeClipboard();
+            }
+            catch (Exception error)
+            {
+                MessageBox.Show(this, "错误："+error.Message, "从剪贴板导入二维码失败", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
 
-            Try("导入武器失败", () =>
+            if (payload == null)
+            {
+                var picker = new OpenFileDialog
+                {
+                    Title = "导入武器二维码",
+                    InitialDirectory = lastPickFolder,
+                    Filter = "图片文件 (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp|所有文件 (*.*)|*.*",
+                    Multiselect = false
+                };
+                if (picker.ShowDialog(this) != true) return;
+                lastPickFolder = Path.GetDirectoryName(picker.FileName);
+
+                try
+                {
+                    payload = WeaponQrTransfer.DecodeFile(picker.FileName);
+                }
+                catch (Exception error)
+                {
+                    MessageBox.Show(this, error.Message, "导入武器二维码失败", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+            }
+
+            Try("导入武器二维码失败", () =>
             {
                 WeaponTransfer[] imported;
                 var serializer = new DataContractJsonSerializer(typeof(WeaponTransferFile));
-                using (var stream = File.OpenRead(picker.FileName))
+                string json = WeaponQrTransfer.FromPayload(payload);
+                using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(json)))
                 {
                     var data = serializer.ReadObject(stream) as WeaponTransferFile;
                     if (data == null || !string.Equals(data.Format, WeaponTransferFile.FormatName, StringComparison.Ordinal) ||
                         data.Version != WeaponTransferFile.CurrentVersion)
-                        throw new InvalidDataException("不是枪火重生存档编辑器支持的武器 JSON 文件。");
+                        throw new InvalidDataException("不是枪火重生存档编辑器支持的武器二维码。\n请使用本编辑器导出的二维码图片。");
                     imported = data.Weapons ?? Array.Empty<WeaponTransfer>();
                 }
 
@@ -372,7 +418,7 @@ namespace GunfireReborn.Editor
 
                 if (candidates.Count == 0)
                 {
-                    MessageBox.Show(this, "导入文件中的武器都已经存在于当前宝库中，或文件不包含武器。", "没有需要导入的武器",
+                    MessageBox.Show(this, "二维码中的武器都已经存在于当前宝库中，或二维码不包含武器。", "没有需要导入的武器",
                         MessageBoxButton.OK, MessageBoxImage.Information);
                     return;
                 }

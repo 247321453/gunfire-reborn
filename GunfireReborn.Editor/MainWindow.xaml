@@ -57,8 +57,8 @@
                         <Button Content="添加" Width="75" Click="AddWeaponClicked"/>
                         <Button x:Name="DuplicateButton" Content="复制" Width="75" Click="DuplicateClicked"/>
                         <Button x:Name="DeleteButton" Content="移除" Foreground="Red" Width="75" Click="DeleteClicked"/>
-                        <Button x:Name="ImportWPButton" Content="导入武器" Width="75" Margin="0,8,0,0" Click="ImportWPClicked"/>
-                        <Button x:Name="ExportWPButton" Content="导出武器" Width="75" Margin="8,8,0,0" Click="ExportWPClicked"/>
+                        <Button x:Name="ImportWPButton" Content="导入二维码" Width="115" Margin="0,8,0,0" Click="ImportWPClicked"/>
+                        <Button x:Name="ExportWPButton" Content="导出二维码" Width="115" Margin="8,8,0,0" Click="ExportWPClicked"/>
                     </WrapPanel>
                     <ListBox x:Name="SlotList" SelectionChanged="SlotChanged" MouseDoubleClick="SlotDoubleClicked"
               AutomationProperties.Name="宝库槽位" DisplayMemberPath="Label" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>

@@ -1,5 +1,6 @@
 using GunfireReborn.Core;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows;
@@ -13,6 +14,7 @@ namespace GunfireReborn.Editor
     {
         public WeaponTransfer Weapon { get; private set; }
         public string WeaponLabel { get; private set; }
+        public string WeaponTooltip { get; private set; }
         private bool isSelected;
         public bool IsSelected
         {
@@ -41,7 +43,8 @@ namespace GunfireReborn.Editor
         internal WeaponTransferRow(WeaponTransfer weapon, Catalog catalog)
         {
             Weapon = weapon;
-            string prefix = weapon.PrefixId == 0 ? "无前缀" : catalog.Prefix(weapon.PrefixId)?.name ?? "未知前缀";
+            var prefixEntry = weapon.PrefixId == 0 ? null : catalog.Prefix(weapon.PrefixId);
+            string prefix = prefixEntry?.name ?? (weapon.PrefixId == 0 ? "无前缀" : "未知前缀");
             WeaponLabel = $"{prefix} · {catalog.WeaponName(weapon.WeaponId)}";
 
             // Keep the source order inside each group, but always show Gemini inscriptions first.
@@ -51,6 +54,18 @@ namespace GunfireReborn.Editor
                 .ToArray();
             var names = entries.Select(entry => entry.name ?? "未知词条").ToArray();
             var descriptions = entries.Select(entry => entry.description ?? "暂无描述").ToArray();
+
+            var tooltipLines = new List<string> { WeaponLabel };
+            if (prefixEntry != null)
+            {
+                if (!string.IsNullOrWhiteSpace(prefixEntry.description) && prefixEntry.description != prefixEntry.name)
+                    tooltipLines.Add($"前缀效果：{prefixEntry.description}");
+                if (weapon.PrefixValue.HasValue)
+                    tooltipLines.Add($"前缀数值：{CatalogEntry.Format(weapon.PrefixValue.Value)}");
+            }
+            for (int index = 0; index < entries.Length; index++)
+                tooltipLines.Add($"{index + 1}. {names[index]}：{descriptions[index]}");
+            WeaponTooltip = string.Join(Environment.NewLine, tooltipLines);
             Inscription1 = Value(names, 0); Inscription1Description = Value(descriptions, 0);
             Inscription2 = Value(names, 1); Inscription2Description = Value(descriptions, 1);
             Inscription3 = Value(names, 2); Inscription3Description = Value(descriptions, 2);
@@ -103,6 +118,7 @@ namespace GunfireReborn.Editor
 
             var text = new FrameworkElementFactory(typeof(TextBlock));
             text.SetBinding(TextBlock.TextProperty, new Binding("WeaponLabel"));
+            text.SetBinding(FrameworkElement.ToolTipProperty, new Binding("WeaponTooltip"));
             text.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
             text.SetValue(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center);
             panel.AppendChild(text);
