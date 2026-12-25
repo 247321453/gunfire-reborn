@@ -80,7 +80,7 @@ namespace GunfireReborn.Editor
             view.Columns.Add(new GridViewColumn
             {
                 Header = "前缀 · 武器",
-                Width = 270,
+                Width = 180,
                 CellTemplate = WeaponCellTemplate()
             });
             string[] names = { "词条 1", "词条 2", "词条 3", "词条 4", "词条 5", "词条 6" };
@@ -91,7 +91,7 @@ namespace GunfireReborn.Editor
                 view.Columns.Add(new GridViewColumn
                 {
                     Header = names[index],
-                    Width = 145,
+                    Width = 140,
                     CellTemplate = CellTemplate(properties[index], descriptions[index])
                 });
             }

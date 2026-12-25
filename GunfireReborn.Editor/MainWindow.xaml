@@ -31,7 +31,9 @@
                     <TextBlock x:Name="FileLabel" Text="存档位置：Steam安装目录\userdata\账号好友码\1217060\remote" VerticalAlignment="Center" Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis" Margin="0,8,14,0"/>
                 </StackPanel>
                 <StackPanel x:Name="SoulPanel" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" IsEnabled="False">
-                    <Label Content="精魄数量" Target="{Binding ElementName=SoulInput}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                    <Button x:Name="ImportWPButton" Content="从二维码导入" Width="120" Margin="0,0,0,0" VerticalAlignment="Center" Click="ImportWPClicked"/>
+                    <Button x:Name="ExportWPButton" Content="生成二维码" Width="120" Margin="8,0,0,0" VerticalAlignment="Center" Click="ExportWPClicked"/>
+                    <Label Content="精魄数量" Target="{Binding ElementName=SoulInput}" VerticalAlignment="Center" Margin="5,0,5,0"/>
                     <TextBox x:Name="SoulInput" Width="60" TextChanged="FormChanged"/>
                     <Button Content="应用" Margin="7,0,0,0" Click="SoulClicked"/>
                 </StackPanel>
@@ -39,8 +41,8 @@
         </Border>
         <Grid x:Name="Workspace" Grid.Row="2" IsEnabled="False">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="300"/>
-                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="280"/>
+                <ColumnDefinition Width="10"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <Border Style="{StaticResource Panel}">
@@ -152,8 +154,6 @@
                             <TextBlock x:Name="InscriptionHeading" Text="词条" FontWeight="SemiBold" VerticalAlignment="Center"/>
                         </DockPanel>
                         <DockPanel  Grid.Row="5" Margin="0,9,0,0">
-                            <Button x:Name="ImportWPButton" Content="从二维码导入武器" Width="150" Margin="0,0,0,0" VerticalAlignment="Center" Click="ImportWPClicked"/>
-                            <Button x:Name="ExportWPButton" Content="生成武器二维码" Width="150" Margin="8,0,0,0" VerticalAlignment="Center" Click="ExportWPClicked"/>
                             <Button x:Name="ApplyButton" Content="应用武器修改" DockPanel.Dock="Right" Width="150" Margin="8,0,0,0" Style="{StaticResource Primary}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="ApplyWeaponClicked"/>
                         </DockPanel>
                     </Grid>

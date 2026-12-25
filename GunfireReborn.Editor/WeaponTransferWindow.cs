@@ -19,7 +19,7 @@ namespace GunfireReborn.Editor
         {
             Owner = owner;
             Title = "武器导入 / 导出";
-            Width = 1200;
+            Width = 1100;
             Height = 600;
             MinWidth = 980;
             MinHeight = 450;
