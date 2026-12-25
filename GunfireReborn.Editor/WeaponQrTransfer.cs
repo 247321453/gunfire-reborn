@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -51,24 +52,50 @@ namespace GunfireReborn.Editor
             }
         }
 
-        internal static BitmapSource CreateQrCode(string payload)
+        internal static BitmapSource CreateQrCode(string payload, string title)
         {
+            const int qrSize = 500;
+            const int titleHeight = 100;
+            const int canvasHeight = titleHeight + qrSize;
             var writer = new BarcodeWriterPixelData
             {
                 Format = BarcodeFormat.QR_CODE,
                 Options = new EncodingOptions
                 {
-                    Width = 900,
-                    Height = 900,
+                    Width = qrSize,
+                    Height = qrSize,
                     Margin = 4,
                     PureBarcode = true
                 }
             };
             var pixels = writer.Write(payload);
-            var bitmap = new WriteableBitmap(pixels.Width, pixels.Height, 96, 96, PixelFormats.Bgra32, null);
-            bitmap.WritePixels(new Int32Rect(0, 0, pixels.Width, pixels.Height), pixels.Pixels, pixels.Width * 4, 0);
-            bitmap.Freeze();
-            return bitmap;
+            var qrBitmap = new WriteableBitmap(pixels.Width, pixels.Height, 96, 96, PixelFormats.Bgra32, null);
+            qrBitmap.WritePixels(new Int32Rect(0, 0, pixels.Width, pixels.Height), pixels.Pixels, pixels.Width * 4, 0);
+            qrBitmap.Freeze();
+
+            title = string.IsNullOrWhiteSpace(title) ? "枪火重生-宝库武器分享" : title.Trim();
+            var visual = new DrawingVisual();
+            using (var drawing = visual.RenderOpen())
+            {
+                drawing.DrawRectangle(System.Windows.Media.Brushes.White, null, new Rect(0, 0, qrSize, canvasHeight));
+                var formatted = new FormattedText(
+                    title,
+                    CultureInfo.GetCultureInfo("zh-CN"),
+                    FlowDirection.LeftToRight,
+                    new Typeface("Microsoft YaHei UI"),
+                    30,
+                    System.Windows.Media.Brushes.Black,
+                    1.0);
+                formatted.MaxTextWidth = qrSize - 40;
+                formatted.Trimming = TextTrimming.CharacterEllipsis;
+                drawing.DrawText(formatted, new System.Windows.Point((qrSize - formatted.Width) / 2, (titleHeight - formatted.Height) / 2));
+                drawing.DrawImage(qrBitmap, new Rect(0, titleHeight, qrSize, qrSize));
+            }
+
+            var result = new RenderTargetBitmap(qrSize, canvasHeight, 96, 96, PixelFormats.Pbgra32);
+            result.Render(visual);
+            result.Freeze();
+            return result;
         }
 
         internal static void SavePng(BitmapSource bitmap, string path)
@@ -78,12 +105,13 @@ namespace GunfireReborn.Editor
             using (var stream = File.Create(path)) encoder.Save(stream);
         }
 
-        internal static void CopyToClipboard(BitmapSource bitmap)
+        internal static void CopyToClipboard(BitmapSource bitmap, string shareText)
         {
+            shareText = string.IsNullOrWhiteSpace(shareText) ? "枪火重生-宝库武器分享" : shareText.Trim();
             var data = new DataObject();
-            data.SetData(DataFormats.UnicodeText, "枪火重生武器宝库分享");
-            data.SetData(DataFormats.Text, "枪火重生武器宝库分享");
-            data.SetData(DataFormats.Bitmap, bitmap);
+            //data.SetData(DataFormats.UnicodeText, shareText);
+            //data.SetData(DataFormats.Text, shareText);
+            data.SetImage(bitmap);
             Clipboard.SetDataObject(data, true);
         }
 

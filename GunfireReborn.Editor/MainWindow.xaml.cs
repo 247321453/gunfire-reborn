@@ -288,11 +288,11 @@ namespace GunfireReborn.Editor
 
             if (window.Action == WeaponTransferAction.Export)
             {
-                ExportWeapons(window.SelectedWeapons);
+                ExportWeapons(window.SelectedWeapons, window.ShareText);
             }
         }
 
-        private void ExportWeapons(IReadOnlyList<WeaponTransfer> weapons)
+        private void ExportWeapons(IReadOnlyList<WeaponTransfer> weapons, string shareText)
         {
             if (weapons == null || weapons.Count == 0)
             {
@@ -329,11 +329,12 @@ namespace GunfireReborn.Editor
                     json = Encoding.UTF8.GetString(stream.ToArray());
                 }
 
-                var bitmap = WeaponQrTransfer.CreateQrCode(WeaponQrTransfer.ToPayload(json));
+                shareText = string.IsNullOrWhiteSpace(shareText) ? "枪火重生-宝库武器分享" : shareText.Trim();
+                var bitmap = WeaponQrTransfer.CreateQrCode(WeaponQrTransfer.ToPayload(json), shareText);
                 WeaponQrTransfer.SavePng(bitmap, picker.FileName);
                 try
                 {
-                    WeaponQrTransfer.CopyToClipboard(bitmap);
+                    WeaponQrTransfer.CopyToClipboard(bitmap, shareText);
                 }
                 catch (Exception error)
                 {
@@ -345,10 +346,10 @@ namespace GunfireReborn.Editor
                     return;
                 }
 
-                Status.Text = $"已导出 {weapons.Count} 把武器，二维码图片已保存，分享文字和图片已复制到剪贴板。";
+                Status.Text = $"已导出 {weapons.Count} 把武器，二维码图片已保存，分享标题和图片已复制到剪贴板。";
                 Status.ToolTip = picker.FileName;
                 MessageBox.Show(this,
-                    $"已导出 {weapons.Count} 把武器。\n图片已保存到：\n{picker.FileName}\n\n分享文字和二维码图片也已复制到剪贴板，可直接粘贴到聊天软件。",
+                    $"已导出 {weapons.Count} 把武器。\n图片已保存到：\n{picker.FileName}\n\n分享标题和二维码图片也已复制到剪贴板，可直接粘贴到聊天软件。",
                     "二维码已导出", MessageBoxButton.OK, MessageBoxImage.Information);
             });
         }
@@ -370,7 +371,7 @@ namespace GunfireReborn.Editor
             {
                 var picker = new OpenFileDialog
                 {
-                    Title = "导入武器二维码",
+                    Title = "导入二维码",
                     InitialDirectory = lastPickFolder,
                     Filter = "图片文件 (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp|所有文件 (*.*)|*.*",
                     Multiselect = false
@@ -384,12 +385,12 @@ namespace GunfireReborn.Editor
                 }
                 catch (Exception error)
                 {
-                    MessageBox.Show(this, error.Message, "导入武器二维码失败", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show(this, error.Message, "导入二维码失败", MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
                 }
             }
 
-            Try("导入武器二维码失败", () =>
+            Try("导入二维码失败", () =>
             {
                 WeaponTransfer[] imported;
                 var serializer = new DataContractJsonSerializer(typeof(WeaponTransferFile));
